@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Lotérica Inteligente</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+        /* Header */
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 20px; background: #16213e; border-radius: 10px;
+            margin-bottom: 20px; flex-wrap: wrap; gap: 10px;
+        }
+        .header h1 { color: #e94560; font-size: 1.5rem; }
+        .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .header-actions select, .header-actions button {
+            padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .header-actions select { background: #0f3460; color: #eee; }
+        .header-actions button { background: #e94560; color: #fff; }
+        .header-actions button:hover { opacity: 0.85; }
+        .btn-secondary { background: #0f3460 !important; }
+        .btn-logout { background: #533 !important; }
+        .user-info { font-size: 0.85rem; color: #aaa; }
+
+        /* Login Card */
+        .login-card {
+            max-width: 400px; margin: 60px auto; background: #16213e;
+            padding: 30px; border-radius: 10px;
+        }
+        .login-card h2 { text-align: center; margin-bottom: 20px; color: #e94560; }
+        .login-card input {
+            width: 100%; padding: 10px 14px; margin-bottom: 12px;
+            border: 1px solid #333; border-radius: 6px; background: #1a1a2e;
+            color: #eee; font-size: 0.95rem;
+        }
+        .login-card button {
+            width: 100%; padding: 12px; border: none; border-radius: 6px;
+            background: #e94560; color: #fff; font-size: 1rem; cursor: pointer;
+            margin-bottom: 8px;
+        }
+        .login-card button.secondary { background: #0f3460; }
+        .toggle-auth {
+            text-align: center; margin-top: 12px; color: #e94560; cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .error-msg { color: #ff6b6b; font-size: 0.85rem; text-align: center; margin-bottom: 8px; }
+
+        /* Stats Cards */
+        .stats {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px; margin-bottom: 20px;
+        }
+        .stat-card {
+            background: #16213e; padding: 20px; border-radius: 10px; text-align: center;
+        }
+        .stat-card h3 { color: #e94560; font-size: 2rem; }
+        .stat-card p { color: #aaa; font-size: 0.85rem; margin-top: 4px; }
+
+        /* Sections */
+        .section {
+            background: #16213e; padding: 20px; border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .section h2 { color: #e94560; margin-bottom: 15px; font-size: 1.1rem; }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px; margin-bottom: 20px;
+        }
+        .chart-box {
+            background: #16213e; padding: 15px; border-radius: 10px;
+        }
+        .chart-box h3 { color: #e94560; margin-bottom: 10px; font-size: 0.95rem; }
+        canvas { max-height: 200px; }
+
+        /* Table */
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #333; font-size: 0.85rem; }
+        th { color: #e94560; }
+        td .numeros { display: flex; gap: 4px; flex-wrap: wrap; }
+        td .numeros span {
+            background: #0f3460; padding: 2px 7px; border-radius: 4px; font-size: 0.8rem;
+        }
+        td .badge {
+            background: #e94560; padding: 2px 8px; border-radius: 4px; font-weight: bold;
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex; justify-content: center; gap: 8px; margin-top: 15px;
+        }
+        .pagination button {
+            padding: 6px 14px; border: none; border-radius: 4px;
+            background: #0f3460; color: #eee; cursor: pointer; font-size: 0.85rem;
+        }
+        .pagination button.active { background: #e94560; }
+        .pagination button:disabled { opacity: 0.4; cursor: default; }
+
+        .hidden { display: none; }
+
+        /* Tabs */
+        .tabs {
+            display: flex; gap: 5px; margin-bottom: 20px; flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 8px 18px; border: none; border-radius: 6px; cursor: pointer;
+            background: #0f3460; color: #eee; font-size: 0.85rem;
+        }
+        .tab-btn.active { background: #e94560; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Modal / Aposta */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); z-index: 100; justify-content: center;
+            align-items: center;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: #16213e; padding: 25px; border-radius: 10px; width: 90%;
+            max-width: 500px; max-height: 90vh; overflow-y: auto;
+        }
+        .modal h2 { color: #e94560; margin-bottom: 15px; }
+        .modal label { display: block; margin-top: 10px; color: #aaa; font-size: 0.85rem; }
+        .modal input, .modal select {
+            width: 100%; padding: 8px 12px; margin-top: 4px; border: 1px solid #333;
+            border-radius: 6px; background: #1a1a2e; color: #eee;
+        }
+        .modal button {
+            margin-top: 15px; padding: 10px 20px; border: none; border-radius: 6px;
+            background: #e94560; color: #fff; cursor: pointer; width: 100%;
+        }
+        .modal .close-btn {
+            background: #333; margin-top: 8px;
+        }
+        .numeros-grid {
+            display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 8px;
+        }
+        .numeros-grid .num-btn {
+            padding: 6px; border: 1px solid #333; border-radius: 4px;
+            background: #1a1a2e; color: #eee; cursor: pointer; text-align: center;
+            font-size: 0.8rem;
+        }
+        .numeros-grid .num-btn.selected { background: #e94560; border-color: #e94560; }
+        .selected-nums { margin-top: 10px; color: #aaa; font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN -->
+    <div id="loginView" class="container">
+        <div class="login-card">
+            <h2>Lotrica Inteligente</h2>
+            <div id="authError" class="error-msg hidden"></div>
+
+            <div id="formLogin">
+                <input type="email" id="loginEmail" placeholder="E-mail">
+                <input type="password" id="loginSenha" placeholder="Senha">
+                <button onclick="fazerLogin()">Entrar</button>
+                <div class="toggle-auth" onclick="toggleAuth()">Nao tem conta? Cadastre-se</div>
+            </div>
+
+            <div id="formCadastro" class="hidden">
+                <input type="text" id="cadastroNome" placeholder="Nome">
+                <input type="email" id="cadastroEmail" placeholder="E-mail">
+                <input type="password" id="cadastroSenha" placeholder="Senha">
+                <input type="password" id="cadastroSenha2" placeholder="Confirmar Senha">
+                <button onclick="fazerCadastro()">Cadastrar</button>
+                <button class="secondary" onclick="toggleAuth()">Voltar ao Login</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboardView" class="container hidden">
+        <div class="header">
+            <h1>Lotrica Inteligente</h1>
+            <span class="user-info" id="userGreeting"></span>
+            <div class="header-actions">
+                <button class="btn-secondary" onclick="abrirModalAposta()">+ Nova Aposta</button>
+                <button class="btn-secondary" onclick="abrirModalGerar()">Gerar Inteligente</button>
+                <button class="btn-secondary" onclick="importarDados()">Importar Resultados</button>
+                <button class="btn-logout" onclick="logout()">Sair</button>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab(event, 'overview')">Visao Geral</button>
+            <button class="tab-btn" onclick="switchTab(event, 'historico')">Historico</button>
+            <button class="tab-btn" onclick="switchTab(event, 'ranking')">Ranking</button>
+        </div>
+
+        <!-- TAB: Overview -->
+        <div id="tab-overview" class="tab-content active">
+            <div class="stats">
+                <div class="stat-card"><h3 id="totalApostas">0</h3><p>Total Apostas</p></div>
+                <div class="stat-card"><h3 id="totalComparacoes">0</h3><p>Comparacoes</p></div>
+            </div>
+            <div class="charts-grid">
+                <div class="chart-box">
+                    <h3>Top Numeros Apostados</h3>
+                    <canvas id="chartApostados"></canvas>
+                </div>
+                <div class="chart-box">
+                    <h3>Top Numeros Acertados</h3>
+                    <canvas id="chartAcertados"></canvas>
+                </div>
+            </div>
+            <!-- Ultimas Apostas -->
+            <div class="section">
+                <h2>Ultimas Apostas</h2>
+                <table>
+                    <thead><tr><th>Numero</th><th>Jogo</th><th>Dezenas</th><th>Data</th></tr></thead>
+                    <tbody id="tbodyUltimas"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB: Historico -->
+        <div id="tab-historico" class="tab-content">
+            <div class="section">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:15px;">
+                    <h2>Historico de Apostas</h2>
+                    <select id="filtroJogo" onchange="carregarHistorico()" style="padding:8px 12px;border:none;border-radius:6px;background:#0f3460;color:#eee;">
+                        <option value="">Todos os jogos</option>
+                    </select>
+                </div>
+                <table>
+                    <thead><tr><th>Numero</th><th>Jogo</th><th>Dezenas</th><th>Melhor Acerto</th><th>Data</th></tr></thead>
+                    <tbody id="tbodyHistorico"></tbody>
+                </table>
+                <div class="pagination" id="paginacao"></div>
+            </div>
+        </div>
+
+        <!-- TAB: Ranking -->
+        <div id="tab-ranking" class="tab-content">
+            <div class="section">
+                <h2>Top 10 - Melhores Apostas</h2>
+                <table>
+                    <thead><tr><th>Pos</th><th>Jogo</th><th>Dezenas</th><th>Acertos</th></tr></thead>
+                    <tbody id="tbodyRanking"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Nova Aposta -->
+    <div id="modalAposta" class="modal-overlay">
+        <div class="modal">
+            <h2>Nova Aposta</h2>
+            <label>Jogo</label>
+            <select id="modalApostaJogo" onchange="updateNumerosGrid()"></select>
+            <label>Escolha os numeros (clique para selecionar)</label>
+            <div id="numerosGrid" class="numeros-grid"></div>
+            <div class="selected-nums" id="selectedNums">Nenhum selecionado</div>
+            <button onclick="enviarAposta()">Criar Aposta</button>
+            <button class="close-btn" onclick="fecharModais()">Fechar</button>
+        </div>
+    </div>
+
+    <!-- Modal: Gerar Inteligente -->
+    <div id="modalGerar" class="modal-overlay">
+        <div class="modal">
+            <h2>Gerar Aposta Inteligente</h2>
+            <label>Jogo</label>
+            <select id="modalGerarJogo"></select>
+            <label>Peso Quentes: <span id="qVal">60</span>%</label>
+            <input type="range" id="pesoQuentes" min="0" max="100" value="60"
+                   oninput="document.getElementById('qVal').textContent=this.value">
+            <label>Peso Atrasados: <span id="aVal">40</span>%</label>
+            <input type="range" id="pesoAtrasados" min="0" max="100" value="40"
+                   oninput="document.getElementById('aVal').textContent=this.value">
+            <button onclick="gerarAposta()">Gerar</button>
+            <button class="close-btn" onclick="fecharModais()">Fechar</button>
+        </div>
+    </div>
+
+    <!-- Modal: Importar -->
+    <div id="modalResultado" class="modal-overlay">
+        <div class="modal" style="text-align:center;">
+            <h2 id="modalResultTitle">Sucesso</h2>
+            <p id="modalResultMsg" style="margin:15px 0;color:#aaa;"></p>
+            <button onclick="fecharModais()">OK</button>
+        </div>
+    </div>
+
+    <script>
+        const API = 'http://127.0.0.1:5000/api/v1';
+        let token = localStorage.getItem('token');
+        let jogos = [];
+        let selectedNumbers = new Set();
+        let histPage = 1;
+        let charts = {};
+
+        // Auth
+        function isLoggedIn() { return !!token; }
+
+        function toggleAuth() {
+            document.getElementById('formLogin').classList.toggle('hidden');
+            document.getElementById('formCadastro').classList.toggle('hidden');
+            hideAuthError();
+        }
+
+        function showAuthError(msg) {
+            const el = document.getElementById('authError');
+            el.textContent = msg; el.classList.remove('hidden');
+        }
+        function hideAuthError() { document.getElementById('authError').classList.add('hidden'); }
+
+        async function fazerLogin() {
+            hideAuthError();
+            const email = document.getElementById('loginEmail').value;
+            const senha = document.getElementById('loginSenha').value;
+            try {
+                const r = await fetch(API + '/auth/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({email, senha})
+                });
+                const d = await r.json();
+                if (!r.ok) { showAuthError(d.msg); return; }
+                token = d.access_token;
+                localStorage.setItem('token', token);
+                initDashboard();
+            } catch { showAuthError('Erro de conexao.'); }
+        }
+
+        async function fazerCadastro() {
+            hideAuthError();
+            const nome = document.getElementById('cadastroNome').value;
+            const email = document.getElementById('cadastroEmail').value;
+            const senha = document.getElementById('cadastroSenha').value;
+            const senha2 = document.getElementById('cadastroSenha2').value;
+            if (senha !== senha2) { showAuthError('Senhas nao coincidem.'); return; }
+            try {
+                const r = await fetch(API + '/auth/cadastrar', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({nome, email, senha})
+                });
+                const d = await r.json();
+                if (!r.ok) { showAuthError(d.msg); return; }
+                showAuthError201('Usuario criado! Faca login.');
+                toggleAuth();
+            } catch { showAuthError('Erro de conexao.'); }
+        }
+
+        function showAuthError201(msg) {
+            const el = document.getElementById('authError');
+            el.textContent = msg; el.classList.remove('hidden');
+            el.style.color = '#4caf50';
+            setTimeout(() => { el.style.color = '#ff6b6b'; }, 2000);
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            token = null;
+            document.getElementById('loginView').classList.remove('hidden');
+            document.getElementById('dashboardView').classList.add('hidden');
+        }
+
+        function authHeaders() { return {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}; }
+
+        // Dashboard
+        async function initDashboard() {
+            document.getElementById('loginView').classList.add('hidden');
+            document.getElementById('dashboardView').classList.remove('hidden');
+
+            // Carregar jogos
+            const r = await fetch(API + '/jogos');
+            jogos = await r.json();
+
+            // Popula selects
+            const selects = ['modalApostaJogo', 'modalGerarJogo', 'filtroJogo'];
+            selects.forEach(id => {
+                const el = document.getElementById(id);
+                jogos.forEach(j => {
+                    const opt = document.createElement('option');
+                    opt.value = j.id; opt.textContent = j.nome;
+                    el.appendChild(opt);
+                });
+            });
+
+            updateNumerosGrid();
+            carregarDashboard();
+        }
+
+        async function carregarDashboard() {
+            try {
+                const r = await fetch(API + '/me/dashboard', {headers: authHeaders()});
+                const d = await r.json();
+
+                document.getElementById('totalApostas').textContent = d.total_apostas;
+                document.getElementById('totalComparacoes').textContent = d.total_comparacoes;
+
+                // Ultimas apostas
+                const tbodyU = document.getElementById('tbodyUltimas');
+                tbodyU.innerHTML = '';
+                d.ultimas_apostas.forEach((a, i) => {
+                    tbodyU.innerHTML += `<tr>
+                        <td>${a.id}</td>
+                        <td>${a.jogo}</td>
+                        <td><div class="numeros">${a.numeros.map(n => `<span>${n}</span>`).join('')}</div></td>
+                        <td>${a.data.split('T')[0]}</td>
+                    </tr>`;
+                });
+
+                // Chart apostados
+                renderChart('chartApostados', d.top_apostados, 'Apostados', charts.chartApostados);
+                renderChart('chartAcertados', d.top_acertados, 'Acertados', charts.chartAcertados);
+
+                // Ranking
+                const tbodyR = document.getElementById('tbodyRanking');
+                tbodyR.innerHTML = '';
+                d.ranking_apostas.forEach((a, i) => {
+                    tbodyR.innerHTML += `<tr>
+                        <td>${i + 1}</td>
+                        <td>${a.jogo}</td>
+                        <td><div class="numeros">${a.numeros.map(n => `<span>${n}</span>`).join('')}</div></td>
+                        <td><span class="badge">${a.melhor_acerto}</span></td>
+                    </tr>`;
+                });
+
+            } catch (e) { console.error('Erro dashboard:', e); }
+        }
+
+        function renderChart(canvasId, data, label, chartRef) {
+            if (charts[canvasId]) charts[canvasId].destroy();
+            const labels = Object.keys(data).sort((a, b) => +a - +b);
+            const values = labels.map(l => data[l]);
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            charts[canvasId] = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{label, data: values, backgroundColor: 'rgba(233,69,96,0.7)', borderColor: '#e94560', borderWidth: 1}]
+                },
+                options: {responsive: true, plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true, ticks: {color: '#aaa'}}, x: {ticks: {color: '#aaa'}}}}
+            });
+        }
+
+        // Historico Paginado
+        async function carregarHistorico() {
+            const filtroJogo = document.getElementById('filtroJogo').value;
+            let url = API + '/me/apostas?page=' + histPage + '&per_page=10';
+            if (filtroJogo) url += '&jogo_id=' + filtroJogo;
+
+            const r = await fetch(url, {headers: authHeaders()});
+            const d = await r.json();
+
+            const tbody = document.getElementById('tbodyHistorico');
+            tbody.innerHTML = '';
+            d.items.forEach(a => {
+                tbody.innerHTML += `<tr>
+                    <td>${a.id}</td>
+                    <td>${a.jogo}</td>
+                    <td><div class="numeros">${a.numeros.map(n => `<span>${n}</span>`).join('')}</div></td>
+                    <td><span class="badge">${a.melhor_acerto}</span></td>
+                    <td>${a.data ? a.data.split('T')[0] : ''}</td>
+                </tr>`;
+            });
+
+            // Paginacao
+            const pag = document.getElementById('paginacao');
+            pag.innerHTML = '';
+            for (let i = 1; i <= d.pages; i++) {
+                pag.innerHTML += `<button class="${i === d.page ? 'active' : ''}" onclick="histPage=${i};carregarHistorico()">${i}</button>`;
+            }
+        }
+
+        // Tabs
+        function switchTab(evt, tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.remove('hidden');
+            document.getElementById('tab-' + tab).classList.add('active');
+            evt.target.classList.add('active');
+
+            if (tab === 'historico') carregarHistorico();
+        }
+
+        // Modal Aposta Manual
+        function abrirModalAposta() { document.getElementById('modalAposta').classList.add('show'); selectedNumbers.clear(); updateNumerosGrid(); }
+        function abrirModalGerar() { document.getElementById('modalGerar').classList.add('show'); }
+        function fecharModais() {
+            document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('show'));
+        }
+
+        function updateNumerosGrid() {
+            const jogoId = document.getElementById('modalApostaJogo').value;
+            const jogo = jogos.find(j => j.id == jogoId);
+            if (!jogo) return;
+            selectedNumbers.clear();
+            const grid = document.getElementById('numerosGrid');
+            grid.innerHTML = '';
+            for (let i = 1; i <= jogo.intervalo_numeros; i++) {
+                const btn = document.createElement('div');
+                btn.className = 'num-btn';
+                btn.textContent = i;
+                btn.dataset.num = i;
+                btn.onclick = () => toggleNumero(i, btn, jogo);
+                grid.appendChild(btn);
+            }
+            document.getElementById('selectedNums').textContent = 'Nenhum selecionado';
+        }
+
+        function toggleNumero(num, btn, jogo) {
+            if (selectedNumbers.has(num)) {
+                selectedNumbers.delete(num);
+                btn.classList.remove('selected');
+            } else if (selectedNumbers.size < jogo.quantidade_numeros) {
+                selectedNumbers.add(num);
+                btn.classList.add('selected');
+            }
+            const arr = [...selectedNumbers].sort((a, b) => a - b);
+            document.getElementById('selectedNums').textContent = arr.length ? arr.join(', ') : 'Nenhum selecionado';
+        }
+
+        async function enviarAposta() {
+            const jogoId = document.getElementById('modalApostaJogo').value;
+            if (selectedNumbers.size === 0) { alert('Selecione os numeros.'); return; }
+            const r = await fetch(API + '/apostas', {
+                method: 'POST',
+                headers: authHeaders(),
+                body: JSON.stringify({jogo_id: parseInt(jogoId), numeros_apostados: [...selectedNumbers]})
+            });
+            const d = await r.json();
+            if (!r.ok) { alert(d.msg); return; }
+            fecharModais();
+            carregarDashboard();
+            mostrarResultado('Aposta criada!', d.aposta_id + ' - ' + d.msg);
+        }
+
+        async function gerarAposta() {
+            const jogoId = document.getElementById('modalGerarJogo').value;
+            const pesoQuentes = document.getElementById('pesoQuentes').value;
+            const pesoAtrasados = document.getElementById('pesoAtrasados').value;
+            const r = await fetch(API + '/gerar-aposta', {
+                method: 'POST',
+                headers: authHeaders(),
+                body: JSON.stringify({jogo_id: parseInt(jogoId), peso_quentes: parseInt(pesoQuentes), peso_atrasados: parseInt(pesoAtrasados)})
+            });
+            const d = await r.json();
+            if (!r.ok) { alert(d.msg); return; }
+            fecharModais();
+            carregarDashboard();
+            mostrarResultado('Aposta gerada!', 'Numeros: ' + d.numeros.join(', '));
+        }
+
+        async function importarDados() {
+            const jogoId = prompt('Digite o ID do jogo:\n1 - Mega-Sena\n2 - Quina\n3 - Lotofacil\n4 - Lotomania');
+            if (!jogoId) return;
+            try {
+                const r = await fetch(API + '/importar/ultimos/' + jogoId, {method: 'POST', headers: authHeaders()});
+                const d = await r.json();
+                if (!r.ok) { alert(d.msg); return; }
+                mostrarResultado('Importacao concluida!', d.importados + ' concursos importados.');
+                carregarDashboard();
+            } catch { alert('Erro na importacao.'); }
+        }
+
+        function mostrarResultado(titulo, msg) {
+            document.getElementById('modalResultTitle').textContent = titulo;
+            document.getElementById('modalResultMsg').textContent = msg;
+            document.getElementById('modalResultado').classList.add('show');
+        }
+
+        // Init
+        if (token) {
+            initDashboard();
+        }
+    </script>
+</body>
+</html>
